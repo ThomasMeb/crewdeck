@@ -1,6 +1,6 @@
 {
   "name": "crewdeck",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Visual dashboard to manage your Claude Code agents — local-first with secure tunnel access",
   "keywords": [
     "claude",
@@ -14,7 +14,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/ThomasMeb/crewdeck"
+    "url": "git+https://github.com/ThomasMeb/crewdeck.git"
   },
   "type": "module",
   "files": [
@@ -24,7 +24,7 @@
     "LICENSE"
   ],
   "bin": {
-    "crewdeck": "./dist/cli.js"
+    "crewdeck": "dist/cli.js"
   },
   "scripts": {
     "dev": "tsx watch src/cli.ts",
