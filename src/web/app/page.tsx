@@ -104,7 +104,7 @@ function ProjectCard({ project, agent }: { project: Project; agent?: Agent }) {
       <div className="mt-3 flex items-center justify-between text-xs text-gray-500">
         <span className="truncate max-w-[180px]">{project.path}</span>
         <a
-          href={`/project/${project.id}`}
+          href={`/project?id=${project.id}`}
           className="text-indigo-400 hover:text-indigo-300 font-medium"
         >
           Ouvrir →
