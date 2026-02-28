@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { apiFetch } from "../hooks/useApi";
 
 interface Project {
   id: string;
@@ -19,8 +21,6 @@ interface Agent {
   model: string;
 }
 
-const API = typeof window !== "undefined" ? `${window.location.origin}/api` : "/api";
-
 export default function AtelierPage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [agents, setAgents] = useState<Agent[]>([]);
@@ -28,8 +28,8 @@ export default function AtelierPage() {
 
   useEffect(() => {
     Promise.all([
-      fetch(`${API}/projects`).then((r) => r.json()),
-      fetch(`${API}/agents`).then((r) => r.json()),
+      apiFetch<Project[]>("/projects"),
+      apiFetch<Agent[]>("/agents"),
     ])
       .then(([p, a]) => {
         setProjects(p);
@@ -69,15 +69,34 @@ export default function AtelierPage() {
       {projects.length === 0 ? (
         <EmptyState />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {projects.map((project) => (
-            <ProjectCard
-              key={project.id}
-              project={project}
-              agent={agents.find((a) => a.projectId === project.id && a.status !== "stopped")}
-            />
-          ))}
-        </div>
+        <motion.div
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+          initial="hidden"
+          animate="visible"
+          variants={{
+            hidden: {},
+            visible: { transition: { staggerChildren: 0.05 } },
+          }}
+        >
+          <AnimatePresence>
+            {projects.map((project) => (
+              <motion.div
+                key={project.id}
+                variants={{
+                  hidden: { opacity: 0, y: 20 },
+                  visible: { opacity: 1, y: 0 },
+                }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                transition={{ duration: 0.2 }}
+              >
+                <ProjectCard
+                  project={project}
+                  agent={agents.find((a) => a.projectId === project.id && a.status !== "stopped")}
+                />
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        </motion.div>
       )}
     </div>
   );
@@ -159,22 +178,22 @@ function ScanButton({ onScanned }: { onScanned: (projects: Project[]) => void })
   const scan = async () => {
     setScanning(true);
     try {
-      const res = await fetch(`${API}/projects/scan`, {
+      const found = await apiFetch<{ name: string; path: string }[]>("/projects/scan", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ baseDir: "." }),
       });
-      const found = await res.json();
 
-      // Auto-create projects from scan results
       const created: Project[] = [];
       for (const f of found) {
-        const res2 = await fetch(`${API}/projects`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name: f.name, path: f.path }),
-        });
-        if (res2.ok) created.push(await res2.json());
+        try {
+          const p = await apiFetch<Project>("/projects", {
+            method: "POST",
+            body: JSON.stringify({ name: f.name, path: f.path }),
+          });
+          created.push(p);
+        } catch {
+          // skip duplicates or invalid projects
+        }
       }
       onScanned(created);
     } finally {
@@ -200,16 +219,17 @@ function AddProjectButton({ onAdded }: { onAdded: (project: Project) => void }) 
 
   const submit = async () => {
     if (!name || !path) return;
-    const res = await fetch(`${API}/projects`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, path }),
-    });
-    if (res.ok) {
-      onAdded(await res.json());
+    try {
+      const project = await apiFetch<Project>("/projects", {
+        method: "POST",
+        body: JSON.stringify({ name, path }),
+      });
+      onAdded(project);
       setName("");
       setPath("");
       setOpen(false);
+    } catch {
+      // TODO: show error toast
     }
   };
 
