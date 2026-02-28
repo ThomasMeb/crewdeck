@@ -17,6 +17,12 @@
     "url": "https://github.com/ThomasMeb/crewdeck"
   },
   "type": "module",
+  "files": [
+    "dist",
+    "out",
+    "README.md",
+    "LICENSE"
+  ],
   "bin": {
     "crewdeck": "./dist/cli.js"
   },
