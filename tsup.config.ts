@@ -9,6 +9,8 @@ export default defineConfig({
   splitting: false,
   sourcemap: true,
   dts: false,
+  noExternal: [],
+  external: ["better-sqlite3", "cloudflared"],
   banner: {
     js: '#!/usr/bin/env node',
   },

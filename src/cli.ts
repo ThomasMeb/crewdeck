@@ -7,6 +7,7 @@ const { values } = parseArgs({
     tunnel: { type: "boolean", short: "t", default: false },
     open: { type: "boolean", short: "o", default: true },
   },
+  allowNegative: true,
 });
 
 const port = parseInt(values.port!, 10);

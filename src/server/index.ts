@@ -2,11 +2,15 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
+import { readFile } from "node:fs/promises";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import { projectRoutes } from "./routes/projects.js";
 import { agentRoutes } from "./routes/agents.js";
 import { taskRoutes } from "./routes/tasks.js";
 import { ideaRoutes } from "./routes/ideas.js";
 import { eventRoutes } from "./routes/events.js";
+import { getDb } from "../db/index.js";
 import { startTunnel } from "../core/tunnel.js";
 
 interface ServerOptions {
@@ -16,10 +20,14 @@ interface ServerOptions {
 }
 
 export async function startServer(options: ServerOptions) {
+  // Initialize database on startup
+  const db = getDb();
+  console.log("  Database initialized");
+
   const app = new Hono();
 
   // Middleware
-  app.use("/*", cors());
+  app.use("/api/*", cors());
 
   // API routes
   app.route("/api/projects", projectRoutes);
@@ -31,13 +39,36 @@ export async function startServer(options: ServerOptions) {
   // Health check
   app.get("/api/health", (c) => c.json({ status: "ok", version: "0.1.0" }));
 
+  // Resolve the static files directory relative to this module
+  const __dirname = dirname(fileURLToPath(import.meta.url));
+  const outDir = join(__dirname, "..", "out");
+
   // Static frontend (Next.js export)
-  app.use("/*", serveStatic({ root: "./out" }));
+  app.use("/*", serveStatic({ root: outDir, rewriteRequestPath: (p) => p }));
+
+  // SPA fallback — serve index.html for non-API routes
+  app.get("*", async (c) => {
+    try {
+      const html = await readFile(join(outDir, "index.html"), "utf-8");
+      return c.html(html);
+    } catch {
+      return c.text("Frontend not built. Run: npm run build:web", 500);
+    }
+  });
 
   // Start HTTP server
   const server = serve({ fetch: app.fetch, port: options.port }, (info) => {
     console.log(`  Server running at http://localhost:${info.port}`);
   });
+
+  // Graceful shutdown
+  const shutdown = () => {
+    console.log("\n  Shutting down...");
+    server.close();
+    process.exit(0);
+  };
+  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
 
   // Start tunnel if requested
   if (options.tunnel) {
