@@ -1,0 +1,58 @@
+{
+  "name": "crewdeck",
+  "version": "0.1.0",
+  "description": "Visual dashboard to manage your Claude Code agents — local-first with secure tunnel access",
+  "keywords": [
+    "claude",
+    "agent",
+    "dashboard",
+    "ai",
+    "developer-tools",
+    "cli"
+  ],
+  "author": "Thomas Mebarki",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ThomasMeb/crewdeck"
+  },
+  "type": "module",
+  "bin": {
+    "crewdeck": "./dist/cli.js"
+  },
+  "scripts": {
+    "dev": "tsx watch src/cli.ts",
+    "build": "tsup && next build src/web",
+    "build:server": "tsup",
+    "build:web": "next build src/web",
+    "lint": "tsc --noEmit",
+    "start": "node dist/cli.js",
+    "test": "vitest"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.19.9",
+    "better-sqlite3": "^12.6.2",
+    "cloudflared": "^0.7.1",
+    "drizzle-orm": "^0.45.1",
+    "hono": "^4.12.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.2.1",
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^25.3.2",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "framer-motion": "^12.34.3",
+    "next": "^16.1.6",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "tailwindcss": "^4.2.1",
+    "tsup": "^8.5.1",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.18"
+  }
+}
