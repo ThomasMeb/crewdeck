@@ -11,7 +11,8 @@ import { taskRoutes } from "./routes/tasks.js";
 import { ideaRoutes } from "./routes/ideas.js";
 import { eventRoutes } from "./routes/events.js";
 import { getDb } from "../db/index.js";
-import { startTunnel } from "../core/tunnel.js";
+import { getOrchestrator } from "../core/index.js";
+import { startTunnel, stopTunnel } from "../core/tunnel.js";
 
 interface ServerOptions {
   port: number;
@@ -21,8 +22,12 @@ interface ServerOptions {
 
 export async function startServer(options: ServerOptions) {
   // Initialize database on startup
-  const db = getDb();
+  getDb();
   console.log("  Database initialized");
+
+  // Initialize orchestrator
+  const orchestrator = getOrchestrator();
+  console.log("  Orchestrator ready");
 
   const app = new Hono();
 
@@ -62,8 +67,10 @@ export async function startServer(options: ServerOptions) {
   });
 
   // Graceful shutdown
-  const shutdown = () => {
+  const shutdown = async () => {
     console.log("\n  Shutting down...");
+    await orchestrator.shutdown();
+    stopTunnel();
     server.close();
     process.exit(0);
   };
