@@ -9,16 +9,26 @@ export interface AgentConfig {
   permissionMode?: "default" | "acceptEdits" | "bypassPermissions";
 }
 
+export type AgentEventType =
+  | "system"
+  | "assistant"
+  | "tool_use"
+  | "tool_result"
+  | "result"
+  | "status"
+  | "error";
+
 export interface AgentEvent {
-  type: "message" | "tool_use" | "tool_result" | "thinking" | "error" | "status";
+  type: AgentEventType;
   timestamp: number;
+  sessionId: string;
   data: unknown;
 }
 
 export abstract class AgentHandle extends EventEmitter {
   abstract readonly id: string;
   abstract readonly sessionId: string;
-  abstract readonly status: "idle" | "busy" | "stopped";
+  abstract readonly status: "idle" | "busy" | "stopped" | "error";
 
   abstract send(message: string): Promise<void>;
   abstract stop(): Promise<void>;
@@ -34,7 +44,8 @@ export interface AgentProvider {
 
 export interface SessionInfo {
   sessionId: string;
-  projectDir: string;
-  createdAt: Date;
-  lastActiveAt: Date;
+  summary: string;
+  lastModified: number;
+  cwd?: string;
+  gitBranch?: string;
 }
