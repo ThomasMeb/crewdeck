@@ -1,10 +1,24 @@
 import { Tunnel } from "cloudflared";
+import { randomBytes } from "node:crypto";
 
 let activeTunnel: Tunnel | null = null;
 let tunnelUrl: string | null = null;
+let tunnelToken: string | null = null;
+
+export function generateTunnelToken(): string {
+  tunnelToken = randomBytes(16).toString("hex");
+  return tunnelToken;
+}
+
+export function getTunnelToken(): string | null {
+  return tunnelToken;
+}
 
 export function startTunnel(port: number): Promise<string> {
   if (tunnelUrl) return Promise.resolve(tunnelUrl);
+
+  // Generate access token
+  if (!tunnelToken) generateTunnelToken();
 
   return new Promise<string>((resolve, reject) => {
     const t = Tunnel.quick(`http://localhost:${port}`);

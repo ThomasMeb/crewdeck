@@ -10,9 +10,10 @@ import { agentRoutes } from "./routes/agents.js";
 import { taskRoutes } from "./routes/tasks.js";
 import { ideaRoutes } from "./routes/ideas.js";
 import { eventRoutes } from "./routes/events.js";
+import { tunnelAuth } from "./middleware/tunnel-auth.js";
 import { getDb } from "../db/index.js";
 import { getOrchestrator } from "../core/index.js";
-import { startTunnel, stopTunnel } from "../core/tunnel.js";
+import { startTunnel, stopTunnel, generateTunnelToken } from "../core/tunnel.js";
 
 interface ServerOptions {
   port: number;
@@ -32,6 +33,7 @@ export async function startServer(options: ServerOptions) {
   const app = new Hono();
 
   // Middleware
+  app.use("*", tunnelAuth);
   app.use("/api/*", cors());
 
   // API routes
@@ -79,8 +81,28 @@ export async function startServer(options: ServerOptions) {
 
   // Start tunnel if requested
   if (options.tunnel) {
-    const url = await startTunnel(options.port);
-    console.log(`  Tunnel active at ${url}`);
+    const token = generateTunnelToken();
+    try {
+      const url = await startTunnel(options.port);
+      const authUrl = `${url}?token=${token}`;
+      console.log(`  Tunnel active at ${url}`);
+      console.log(`  Access URL: ${authUrl}`);
+
+      // Show QR code in terminal
+      try {
+        const qr = await import("qrcode-terminal");
+        console.log();
+        qr.default.generate(authUrl, { small: true }, (code: string) => {
+          console.log(code);
+        });
+        console.log("  Scan the QR code above to access from your phone");
+      } catch {
+        // qrcode-terminal not available, just show the URL
+      }
+    } catch (err) {
+      console.error(`  Failed to start tunnel: ${err instanceof Error ? err.message : err}`);
+      console.error("  Dashboard is still accessible at http://localhost:" + options.port);
+    }
   }
 
   // Open browser

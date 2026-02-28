@@ -10,7 +10,7 @@ export default defineConfig({
   sourcemap: true,
   dts: false,
   noExternal: [],
-  external: ["better-sqlite3", "cloudflared", "@anthropic-ai/claude-agent-sdk"],
+  external: ["better-sqlite3", "cloudflared", "@anthropic-ai/claude-agent-sdk", "qrcode-terminal"],
   banner: {
     js: '#!/usr/bin/env node',
   },
