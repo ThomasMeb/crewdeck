@@ -22,6 +22,9 @@ interface ServerOptions {
 }
 
 export async function startServer(options: ServerOptions) {
+  // Allow spawning Claude Code agents even if we're inside a Claude Code session
+  delete process.env.CLAUDECODE;
+
   // Initialize database on startup
   getDb();
   console.log("  Database initialized");
