@@ -51,10 +51,28 @@ export async function startServer(options: ServerOptions) {
   const outDir = join(__dirname, "..", "out");
 
   // Static frontend (Next.js export)
+  // Serve exact file matches first (JS, CSS, images, etc.)
   app.use("/*", serveStatic({ root: outDir, rewriteRequestPath: (p) => p }));
 
-  // SPA fallback — serve index.html for non-API routes
+  // HTML page routing: /project → project.html, /ideas → ideas.html, etc.
   app.get("*", async (c) => {
+    const pathname = new URL(c.req.url).pathname;
+
+    // Skip API routes
+    if (pathname.startsWith("/api")) return c.notFound();
+
+    // Try <pathname>.html first (e.g., /project → project.html)
+    if (pathname !== "/") {
+      const htmlPath = join(outDir, `${pathname}.html`);
+      try {
+        const html = await readFile(htmlPath, "utf-8");
+        return c.html(html);
+      } catch {
+        // file doesn't exist, fall through
+      }
+    }
+
+    // Fallback to index.html
     try {
       const html = await readFile(join(outDir, "index.html"), "utf-8");
       return c.html(html);
