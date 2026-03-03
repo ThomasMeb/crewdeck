@@ -54,7 +54,7 @@ class ClaudeV1Handle extends EventEmitter implements AgentHandle {
           },
           cwd: this.config.repoPath,
           tools: { type: "preset", preset: "claude_code" },
-          permissionMode: this.config.permissionMode || "acceptEdits",
+          permissionMode: this.config.permissionMode || "bypassPermissions",
           settingSources: ["project"],
           abortController: this.abortController,
           // Resume if we already have a session ID
