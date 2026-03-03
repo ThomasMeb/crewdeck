@@ -69,8 +69,14 @@ projectRoutes.delete("/:id", async (c) => {
 
 // POST /api/projects/scan - Scan filesystem for git repos
 projectRoutes.post("/scan", async (c) => {
-  const body = await c.req.json<{ baseDir: string }>();
+  const body = await c.req.json<{ baseDir?: string }>();
   const { scanProjects } = await import("../../core/scanner.js");
-  const found = await scanProjects(body.baseDir);
+  const { resolve, dirname } = await import("node:path");
+
+  // Default: scan parent of cwd (so `npx crewdeck` in ~/Code/crewdeck scans ~/Code)
+  let dir = body.baseDir || "..";
+  dir = resolve(process.cwd(), dir);
+
+  const found = await scanProjects(dir);
   return c.json(found);
 });

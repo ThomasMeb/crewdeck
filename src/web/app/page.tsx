@@ -180,7 +180,7 @@ function ScanButton({ onScanned }: { onScanned: (projects: Project[]) => void })
     try {
       const found = await apiFetch<{ name: string; path: string }[]>("/projects/scan", {
         method: "POST",
-        body: JSON.stringify({ baseDir: "." }),
+        body: JSON.stringify({}),
       });
 
       const created: Project[] = [];
