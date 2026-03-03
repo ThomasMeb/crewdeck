@@ -83,14 +83,17 @@ eventRoutes.get("/", async (c) => {
       }
     }, 15_000);
 
-    // Clean up on disconnect
-    stream.onAbort(() => {
-      clearInterval(heartbeat);
-      orchestrator.off("agent:event", onEvent);
-      orchestrator.off("agent:spawned", onSpawned);
-      orchestrator.off("agent:done", onDone);
-      orchestrator.off("agent:stopped", onStopped);
-      orchestrator.off("agent:error", onError);
+    // Keep the stream open until client disconnects
+    await new Promise<void>((resolve) => {
+      stream.onAbort(() => {
+        clearInterval(heartbeat);
+        orchestrator.off("agent:event", onEvent);
+        orchestrator.off("agent:spawned", onSpawned);
+        orchestrator.off("agent:done", onDone);
+        orchestrator.off("agent:stopped", onStopped);
+        orchestrator.off("agent:error", onError);
+        resolve();
+      });
     });
   });
 });
@@ -128,8 +131,22 @@ eventRoutes.get("/:agentId", async (c) => {
       } catch {}
     };
 
+    const onError = async (data: Record<string, unknown>) => {
+      if (data.agentId !== agentId) return;
+      try {
+        await stream.writeSSE({
+          event: "agent:error",
+          data: JSON.stringify({
+            agentId: data.agentId,
+            error: data.error instanceof Error ? data.error.message : String(data.error),
+          }),
+        });
+      } catch {}
+    };
+
     orchestrator.on("agent:event", onEvent);
     orchestrator.on("agent:done", onDone);
+    orchestrator.on("agent:error", onError);
 
     const heartbeat = setInterval(async () => {
       try {
@@ -142,10 +159,15 @@ eventRoutes.get("/:agentId", async (c) => {
       }
     }, 15_000);
 
-    stream.onAbort(() => {
-      clearInterval(heartbeat);
-      orchestrator.off("agent:event", onEvent);
-      orchestrator.off("agent:done", onDone);
+    // Keep the stream open until client disconnects
+    await new Promise<void>((resolve) => {
+      stream.onAbort(() => {
+        clearInterval(heartbeat);
+        orchestrator.off("agent:event", onEvent);
+        orchestrator.off("agent:done", onDone);
+        orchestrator.off("agent:error", onError);
+        resolve();
+      });
     });
   });
 });
